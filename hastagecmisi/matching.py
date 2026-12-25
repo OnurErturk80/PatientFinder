@@ -18,6 +18,21 @@ def row_key(r) -> str:
     return f"#{no}|" if no else couple_key(r["f_norm"], r["m_norm"])
 
 
+def _full(r, side: str) -> str:
+    return " ".join(str(x).strip() for x in (r[f"{side}_first"], r[f"{side}_last"]) if x and str(x).strip())
+
+
+def _display(c: Counter) -> str | None:
+    """En sık yazım; tümü BÜYÜK harfle girilmişse Türkçe kurallarıyla baş harfleri büyük yapılır."""
+    if not c:
+        return None
+    name = c.most_common(1)[0][0]
+    if name.isupper() or name.islower():
+        name = " ".join(w[:1].replace("i", "İ").upper() + w[1:].replace("I", "ı").replace("İ", "i").lower()
+                        for w in name.split())
+    return name
+
+
 def search(conn, q: str, limit: int = 50) -> list[dict]:
     """Ad/soyad/eş adı/protokol no ve/veya tarih (bkz. query.py). Her ad sözcüğü kadın VEYA eş alanında geçmeli."""
     protocols = {str(r[0]).strip() for t in ("cycle", "sample_event") for r in conn.execute(f"SELECT DISTINCT protocol_no FROM {t}") if r[0]}
@@ -27,7 +42,8 @@ def search(conn, q: str, limit: int = 50) -> list[dict]:
     groups: dict[str, dict] = {}
     for table in ("cycle", "sample_event"):
         cols = "cycle_date AS d1, transfer_date AS d2, birth_date AS birth" if table == "cycle" else "event_date AS d1, NULL AS d2, NULL AS birth"
-        for r in conn.execute(f"SELECT f_norm, m_norm, protocol_no, month, {cols} FROM {table}"):
+        for r in conn.execute(f"SELECT f_norm, m_norm, f_first, f_last, m_first, m_last, protocol_no, month, {cols} "
+                              f"FROM {table}"):
             hay = f"{r['f_norm']} {r['m_norm']} {norm(r['protocol_no'])}"
             if not all(t in hay for t in tokens):
                 continue
@@ -36,11 +52,16 @@ def search(conn, q: str, limit: int = 50) -> list[dict]:
                 hit = in_range((r["d1"], r["d2"]), r["month"], rng)
                 if not hit:
                     continue
-            g = groups.setdefault(row_key(r), {"f": Counter(), "m": Counter(), "months": set(), "birth": set(),
+            g = groups.setdefault(row_key(r), {"f": Counter(), "m": Counter(), "fd": Counter(), "md": Counter(),
+                                               "months": set(), "birth": set(),
                                                "n": 0, "no": r["protocol_no"], "hits": set()})
             g["n"] += 1
             g["f"][r["f_norm"]] += 1
             g["m"][r["m_norm"]] += 1
+            for side in ("f", "m"):  # ekranda gösterilecek özgün yazım (Türkçe karakterli)
+                full = _full(r, side)
+                if full:
+                    g[side + "d"][full] += 1
             if hit:
                 g["hits"].add(hit)
             if r["month"]:
@@ -51,6 +72,7 @@ def search(conn, q: str, limit: int = 50) -> list[dict]:
     for k, g in groups.items():
         m = sorted(g["months"])
         out.append({"key": k, "female": g["f"].most_common(1)[0][0], "male": g["m"].most_common(1)[0][0],
+                    "female_name": _display(g["fd"]), "male_name": _display(g["md"]),
                     "protocol_no": g["no"], "records": g["n"], "first": m[0] if m else None,
                     "last": m[-1] if m else None, "birth": sorted(g["birth"]), "match_dates": sorted(g["hits"])[:3]})
     if rng and not tokens:  # yalnızca tarih: en erken eşleşen tarihe göre; daha uzun liste
@@ -95,10 +117,14 @@ def similar_candidates(conn, key: str) -> list[dict]:
     known = decisions(conn)
     names: dict[str, dict] = {}
     for table in ("cycle", "sample_event"):
-        for r in conn.execute(f"SELECT DISTINCT f_norm, m_norm, protocol_no FROM {table}"):
-            g = names.setdefault(row_key(r), {"f": set(), "m": set()})
+        for r in conn.execute(f"SELECT f_norm, m_norm, protocol_no, f_first, f_last, m_first, m_last FROM {table}"):
+            g = names.setdefault(row_key(r), {"f": set(), "m": set(), "fd": Counter(), "md": Counter()})
             g["f"].add(r["f_norm"])
             g["m"].add(r["m_norm"])
+            for side in ("f", "m"):
+                full = _full(r, side)
+                if full:
+                    g[side + "d"][full] += 1
     me = names.get(key)
     if not me:
         return []
@@ -107,7 +133,8 @@ def similar_candidates(conn, key: str) -> list[dict]:
         if k == key or frozenset((k, key)) in known:
             continue
         if (me["f"] & g["f"] - {""}) or (me["m"] & g["m"] - {""}):
-            out.append({"key": k, "female": sorted(g["f"])[0], "male": sorted(g["m"])[0]})
+            out.append({"key": k, "female": sorted(g["f"])[0], "male": sorted(g["m"])[0],
+                        "female_name": _display(g["fd"]), "male_name": _display(g["md"])})
     return out
 
 

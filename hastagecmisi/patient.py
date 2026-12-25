@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 from .normalize import norm
 from .dedupe import latest_per_ident
 from .inventory import for_patient
-from .matching import patient_keys, row_key, similar_candidates
+from .matching import _display, patient_keys, row_key, similar_candidates
 
 NA = "bilgi yok"
 # Notlarda dondurma/embriyo ifadesi: serbest metin, adet ayrıştırılmaz; yalnızca uyarı verilir
@@ -38,6 +39,14 @@ def patient_view(conn, key: str) -> dict:
                      "bu notlar envanter hesabına katılmadı, tedavi kartlarında okuyun.")
     for c in cycles:
         c["notes_hint"] = c in hint
-    return {"key": key, "merged_keys": sorted(keys), "header": header, "cycles": cycles,
+    names = {}
+    for side in ("f", "m"):
+        c = Counter(" ".join(x.strip() for x in (r.get(f"{side}_first"), r.get(f"{side}_last")) if x and x.strip())
+                    for r in cycles)
+        c.pop("", None)
+        fallback = key.split("|")[0 if side == "f" else 1] if "|" in key else ""
+        names[side] = _display(c) or _display(Counter([fallback])) if (c or fallback) else None
+    return {"key": key, "merged_keys": sorted(keys), "header": header,
+            "female_name": names["f"], "male_name": names["m"], "cycles": cycles,
             "inventory": inv["inventory"], "inventory_lines": lines, "note": inv["note"],
             "similar": similar_candidates(conn, key), "na": NA}

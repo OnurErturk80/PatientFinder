@@ -13,6 +13,7 @@ from .matching import decide, search
 from .patient import patient_view
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
+FONTS = {"atkinson-next-latin.woff2", "atkinson-next-latin-ext.woff2"}
 
 
 class Login(BaseModel):
@@ -40,6 +41,8 @@ def create_app(conn=None, scan=None, auth=None, trust_local=False, status=None) 
     @app.middleware("http")
     async def require_login(request: Request, call_next):
         open_paths = ("/login", "/api/login", "/manifest.webmanifest", "/api/ping")
+        if request.url.path.startswith("/fonts/"):  # yazı tipi dosyaları: veri içermez, giriş sayfası da kullanır
+            return await call_next(request)
         local = trust_local and request.client is not None and request.client.host in LOOPBACK
         if (auth and not local and request.url.path not in open_paths
                 and not auth.valid(request.cookies.get(COOKIE))):
@@ -65,6 +68,13 @@ def create_app(conn=None, scan=None, auth=None, trust_local=False, status=None) 
         r = JSONResponse({"ok": True})
         r.set_cookie(COOKIE, tok, httponly=True, samesite="strict", max_age=None)
         return r
+
+    @app.get("/fonts/{name}")
+    def font(name: str):
+        if name not in FONTS:
+            raise HTTPException(404)
+        return FileResponse(os.path.join(WEB, "fonts", name), media_type="font/woff2",
+                            headers={"Cache-Control": "max-age=31536000"})
 
     @app.get("/api/ping")
     def ping():  # başlatıcı, programın zaten açık olup olmadığını bununla anlar (veri içermez)

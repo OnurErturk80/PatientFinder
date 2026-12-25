@@ -106,3 +106,26 @@ def test_lan_pin_auth(tmp_path):
         assert False
     except ValueError:
         pass
+
+
+def test_display_names_and_fonts(tmp_path):
+    from collections import Counter
+
+    from hastagecmisi.matching import _display, search
+    from hastagecmisi.patient import patient_view
+
+    assert _display(Counter(["IŞIL İNCE"])) == "Işıl İnce" and _display(Counter(["ŞÜKRÜ YILMAZ"])) == "Şükrü Yılmaz"
+    folder = str(tmp_path)
+    make_dataset(folder)
+    conn = db.connect()
+    db.scan_folder(conn, folder, json_reader, exts=(".json",))
+    r = search(conn, "yilmaz")[0]
+    assert r["female_name"] == "Şule Yılmaz" and r["male_name"] == "Şükrü Yılmaz"
+    p = patient_view(conn, r["key"])
+    assert (p["female_name"], p["male_name"]) == ("Şule Yılmaz", "Şükrü Yılmaz")
+    for x in search(conn, "isik"):
+        for s in patient_view(conn, x["key"])["similar"]:
+            assert "ı" in (s["female_name"] or "").lower() or "Işık" not in (s["female_name"] or "Işık")
+    c = TestClient(create_app(conn))
+    assert c.get("/fonts/atkinson-next-latin-ext.woff2").status_code == 200
+    assert c.get("/fonts/../app.py").status_code == 404
