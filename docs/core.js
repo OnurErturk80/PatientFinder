@@ -128,6 +128,18 @@ function inRange(dates, month, [lo, hi, dayLevel]) {
 }
 
 // ---- Dizin: dosyalardan gelen kayıtlar ----
+// Ekranda gösterilecek ad: en sık yazım; tümü büyük/küçük harfse Türkçe kurallarıyla baş harfler büyük.
+const fullName = (r, side) => [r[side + "_first"], r[side + "_last"]].map((x) => (x == null ? "" : String(x).trim())).filter(Boolean).join(" ");
+export function displayName(counts) {
+  const e = Object.entries(counts).filter(([k]) => k).sort((a, b) => b[1] - a[1])[0];
+  if (!e) return null;
+  let n = e[0];
+  if (n === n.toLocaleUpperCase("tr") || n === n.toLocaleLowerCase("tr"))
+    n = n.split(/\s+/).map((w) => w.charAt(0).toLocaleUpperCase("tr") + w.slice(1).toLocaleLowerCase("tr")).join(" ");
+  return n;
+}
+const countNames = (rows, side) => { const c = {}; for (const r of rows) { const n = fullName(r, side); if (n) c[n] = (c[n] || 0) + 1; } return c; };
+
 export class Index {
   constructor(files, decisions = []) {   // files: [{path, mtime, id, cycles, events}]
     this.cycles = []; this.events = []; this.decisions = decisions;
@@ -148,15 +160,15 @@ export class Index {
       let hit = null;
       if (rng) { hit = inRange([r.cycle_date ?? r.event_date, r.transfer_date], r.month, rng); if (!hit) continue; }
       const k = Index.rowKey(r);
-      const g = groups.get(k) || { f: {}, m: {}, months: new Set(), birth: new Set(), n: 0, no: r.protocol_no, hits: new Set() };
-      g.n++; g.f[r.f_norm] = (g.f[r.f_norm] || 0) + 1; g.m[r.m_norm] = (g.m[r.m_norm] || 0) + 1;
+      const g = groups.get(k) || { f: {}, m: {}, rows: [], months: new Set(), birth: new Set(), n: 0, no: r.protocol_no, hits: new Set() };
+      g.n++; g.rows.push(r); g.f[r.f_norm] = (g.f[r.f_norm] || 0) + 1; g.m[r.m_norm] = (g.m[r.m_norm] || 0) + 1;
       if (hit) g.hits.add(hit);
       if (r.month) g.months.add(r.month); if (r.birth_date) g.birth.add(r.birth_date);
       groups.set(k, g);
     }
     const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0][0];
     const out = [...groups].map(([key, g]) => { const m = [...g.months].sort();
-      return { key, female: top(g.f), male: top(g.m), protocol_no: g.no, records: g.n, first: m[0] ?? null, last: m.at(-1) ?? null,
+      return { key, female: top(g.f), male: top(g.m), female_name: displayName(countNames(g.rows, "f")), male_name: displayName(countNames(g.rows, "m")), protocol_no: g.no, records: g.n, first: m[0] ?? null, last: m.at(-1) ?? null,
         birth: [...g.birth].sort(), match_dates: [...g.hits].sort().slice(0, 3) }; });
     if (rng && !tokens.length) { out.sort((a, b) => (a.match_dates[0] || "").localeCompare(b.match_dates[0] || "") || a.female.localeCompare(b.female)); return out.slice(0, Math.max(limit, 200)); }
     return out.sort((a, b) => b.records - a.records || a.female.localeCompare(b.female)).slice(0, limit);
@@ -171,12 +183,12 @@ export class Index {
   similar(key) {
     const known = new Set(this.decisions.map(([a, b]) => [a, b].sort().join("\u0001")));
     const names = new Map();
-    for (const r of this.cycles.concat(this.events)) { const k = Index.rowKey(r); const g = names.get(k) || { f: new Set(), m: new Set() }; g.f.add(r.f_norm); g.m.add(r.m_norm); names.set(k, g); }
+    for (const r of this.cycles.concat(this.events)) { const k = Index.rowKey(r); const g = names.get(k) || { f: new Set(), m: new Set(), rows: [] }; g.f.add(r.f_norm); g.m.add(r.m_norm); g.rows.push(r); names.set(k, g); }
     const me = names.get(key); if (!me) return [];
     const out = [];
     for (const [k, g] of names) {
       if (k === key || known.has([k, key].sort().join("\u0001"))) continue;
-      if ([...me.f].some((x) => x && g.f.has(x)) || [...me.m].some((x) => x && g.m.has(x))) out.push({ key: k, female: [...g.f].sort()[0], male: [...g.m].sort()[0] });
+      if ([...me.f].some((x) => x && g.f.has(x)) || [...me.m].some((x) => x && g.m.has(x))) out.push({ key: k, female: [...g.f].sort()[0], male: [...g.m].sort()[0], female_name: displayName(countNames(g.rows, "f")), male_name: displayName(countNames(g.rows, "m")) });
     }
     return out;
   }
@@ -196,7 +208,8 @@ export class Index {
     let hints = 0;
     for (const c of cycles) { c.notes_hint = HINT.test(norm(`${c.notes || ""} ${c.notes_conf || ""}`)); hints += c.notes_hint; }
     if (hints) lines.push(`Doğrulanmalı: ${hints} kaydın notlarında embriyo/dondurma ifadesi geçiyor; bu notlar envanter hesabına katılmadı, tedavi kartlarında okuyun.`);
-    return { key, header: [`${cycles.length} tedavi` + (months.length ? ` · ilk kayıt ${months[0]} · son kayıt ${months.at(-1)}` : "")],
+    const all = this.cycles.concat(this.events).filter((r) => keys.has(Index.rowKey(r)));
+    return { key, female_name: displayName(countNames(all, "f")), male_name: displayName(countNames(all, "m")), header: [`${cycles.length} tedavi` + (months.length ? ` · ilk kayıt ${months[0]} · son kayıt ${months.at(-1)}` : "")],
       cycles, inventory, inventory_lines: lines, note: "Fiziksel doğrulama için tank haritasına bakın.", similar: this.similar(key), na: "bilgi yok" };
   }
 }

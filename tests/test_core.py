@@ -129,3 +129,11 @@ def test_display_names_and_fonts(tmp_path):
     c = TestClient(create_app(conn))
     assert c.get("/fonts/atkinson-next-latin-ext.woff2").status_code == 200
     assert c.get("/fonts/../app.py").status_code == 404
+
+
+def test_phone_page_uses_same_ui_files():
+    """docs/ (telefon) ile hastagecmisi/web/ (bilgisayar) aynı görünüm ve çizim kodunu kullanır."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for rel in ("style.css", "render.js", "fonts/atkinson-next-latin.woff2", "fonts/atkinson-next-latin-ext.woff2"):
+        a, b = os.path.join(root, "hastagecmisi", "web", rel), os.path.join(root, "docs", rel)
+        assert open(a, "rb").read() == open(b, "rb").read(), f"{rel} farklı: docs/ kopyasını güncelleyin"

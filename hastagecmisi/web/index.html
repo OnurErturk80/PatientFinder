@@ -4,160 +4,8 @@
 <title>Hasta Geçmişi</title>
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#126c78">
-<style>
-@font-face{font-family:"Atkinson Next";font-weight:200 800;font-display:swap;src:url(/fonts/atkinson-next-latin-ext.woff2) format("woff2");
-  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+20A0-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:"Atkinson Next";font-weight:200 800;font-display:swap;src:url(/fonts/atkinson-next-latin.woff2) format("woff2");
-  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-
-:root{
-  --paper:#edf1f3; --surface:#fff; --ink:#142430; --steel:#5b6b77; --frost:#d3dce2;
-  --ice:#dcebf0; --ice-ink:#1d5566; --brand:#126c78;
-  --phenol:#c2385e; --phenol-soft:#f6dde4;
-  --amber:#8f5200; --amber-bg:#fff2d9;
-  --sel:#e3eef1;
-  --side:340px; --inv:340px;
-}
-@media (prefers-color-scheme:dark){:root{
-  --paper:#0e181e; --surface:#15232b; --ink:#e4ecf0; --steel:#91a3ae; --frost:#263842;
-  --ice:#1b3440; --ice-ink:#9fd2df; --brand:#4fb3c0;
-  --phenol:#f06a8e; --phenol-soft:#43202b;
-  --amber:#f2b45e; --amber-bg:#33270f; --sel:#1d313b;
-}}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;background:var(--paper);color:var(--ink);
-  font:16px/1.5 "Atkinson Next","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;
-  display:grid;grid-template-columns:var(--side) 1fr}
-button{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:6px}
-
-/* ---- kenar çubuğu: arama ve sonuçlar ---- */
-aside{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--surface);
-  border-right:1px solid var(--frost)}
-.brand{display:flex;align-items:center;gap:10px;padding:20px 22px 14px;font-weight:700;font-size:17px;letter-spacing:.01em}
-.brand svg{flex:none}
-.search{padding:0 16px 12px}
-.search input{width:100%;padding:13px 14px 13px 42px;font:inherit;font-size:17px;color:var(--ink);background:var(--paper)
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%235b6b77' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") 14px 50%/18px no-repeat;
-  border:1.5px solid transparent;border-radius:10px}
-.search input:focus{outline:none;border-color:var(--brand);background-color:var(--surface)}
-.hint{margin:6px 4px 0;font-size:13px;color:var(--steel)}
-#list{flex:1;overflow:auto;padding:4px 8px 16px}
-.res{display:block;width:100%;text-align:left;border:0;background:none;padding:11px 14px 12px;border-radius:10px;cursor:pointer;
-  border-left:3px solid transparent}
-.res:hover{background:var(--paper)}
-.res[aria-current=true]{background:var(--sel);border-left-color:var(--phenol)}
-.res .n{font-weight:700;font-size:16px;display:block}
-.res .p{color:var(--steel);font-size:14px;display:block}
-.res .m{color:var(--steel);font-size:13px;display:block;margin-top:2px}
-.res mark{background:var(--phenol-soft);color:inherit;border-radius:3px;padding:0 2px}
-.none{padding:14px;color:var(--steel)}
-#scan{display:none;margin:0 16px 10px;padding:10px 12px;border-radius:10px;background:var(--amber-bg);color:var(--amber);font-size:13px}
-#scan.on{display:block}
-#scan .bar{height:4px;border-radius:2px;background:color-mix(in srgb,var(--amber) 22%,transparent);overflow:hidden;margin-top:7px}
-#scan .bar i{display:block;height:100%;background:var(--amber);width:0;transition:width .4s}
-
-/* ---- ana alan ---- */
-main{min-width:0;padding:34px clamp(20px,3vw,48px) 60px}
-.back{display:none}
-.welcome{max-width:62ch;margin-top:8vh}
-.welcome h1{font-size:40px;line-height:1.1;margin:0 0 14px;letter-spacing:-.01em}
-.welcome p{color:var(--steel);font-size:18px;margin:0 0 26px}
-.welcome dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 22px;margin:0;font-size:16px}
-.welcome dt{color:var(--steel)}
-.welcome dd{margin:0}
-.welcome kbd{font:inherit;background:var(--surface);border:1px solid var(--frost);border-radius:6px;padding:1px 7px}
-
-.who{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:4px}
-.who h1{font-size:clamp(28px,2.6vw,38px);line-height:1.15;margin:0;letter-spacing:-.01em}
-.who .spouse{font-size:20px;color:var(--steel)}
-.facts{color:var(--steel);margin:0 0 26px;font-size:15px}
-.facts b{color:var(--ink);font-weight:600}
-
-.cols{display:grid;grid-template-columns:minmax(0,1fr) var(--inv);gap:28px;align-items:start}
-h2{font-size:15px;font-weight:700;margin:0 0 10px;color:var(--steel);letter-spacing:.01em}
-
-/* tedaviler: zaman çizelgesi tablosu */
-.panel{background:var(--surface);border:1px solid var(--frost);border-radius:14px}
-table.tl{width:100%;border-collapse:collapse;font-size:15px}
-.tl th{font-weight:600;font-size:13px;color:var(--steel);text-align:left;padding:12px 10px 8px;border-bottom:1px solid var(--frost);white-space:nowrap}
-.tl th.num,.tl td.num{text-align:right}
-.tl td{padding:0 10px;height:48px;border-bottom:1px solid var(--frost);vertical-align:middle}
-.tl tr.yr td{height:auto;padding:16px 10px 6px;font-weight:700;font-size:14px;color:var(--steel);border-bottom:0}
-.tl tr.c{cursor:pointer}
-.tl tr.c:hover td{background:color-mix(in srgb,var(--paper) 60%,transparent)}
-.tl tr.c td:first-child{padding-left:16px}
-.tl tr.c td:last-child{padding-right:16px}
-.tl .date{white-space:nowrap;font-weight:600}
-.tl .open{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
-.tl .open::before{content:"";width:7px;height:7px;border-right:2px solid var(--steel);border-bottom:2px solid var(--steel);transform:rotate(-45deg);transition:transform .15s}
-.tl .open[aria-expanded=true]::before{transform:rotate(45deg)}
-.na{color:var(--frost)}
-@media (prefers-color-scheme:dark){.na{color:#3d525e}}
-.type{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700;background:var(--paper)}
-.type.fet{background:var(--ice);color:var(--ice-ink)}
-.note-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-left:6px;vertical-align:middle}
-.tl tr.d td{padding:0;border-bottom:1px solid var(--frost);background:color-mix(in srgb,var(--paper) 55%,var(--surface))}
-.detail{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 26px;padding:16px 16px 18px 31px}
-.detail .lbl{display:block;font-size:13px;color:var(--steel)}
-.lblmut{color:var(--steel)}
-.detail .wide{grid-column:1/-1;white-space:pre-wrap}
-.detail .src{grid-column:1/-1;font-size:13px;color:var(--steel)}
-.tl-wrap{overflow-x:auto;border-radius:14px}
-
-/* dondurulmuş örnekler */
-.inv{position:sticky;top:24px;display:grid;gap:14px}
-.stock{padding:18px 18px 16px}
-.stock .big{display:flex;align-items:baseline;gap:10px}
-.stock .big b{font-size:56px;line-height:1;font-weight:700;color:var(--phenol);letter-spacing:-.02em}
-.stock .big b.zero{color:var(--steel)}
-.stock .big span{font-size:18px;font-weight:600}
-.straws{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 4px}
-.straws i{width:9px;height:26px;border-radius:5px;background:var(--phenol)}
-.straws i.used{background:none;box-shadow:inset 0 0 0 1.5px var(--frost)}
-.straws.anim i{animation:fill .35s ease-out backwards}
-@keyframes fill{from{transform:scaleY(.2);opacity:0}}
-.ratio{height:10px;border-radius:5px;background:var(--frost);overflow:hidden;margin:14px 0 4px}
-.ratio i{display:block;height:100%;background:var(--phenol)}
-.legend{font-size:13px;color:var(--steel);margin-bottom:12px}
-.ledger{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:0;font-size:15px;border-top:1px solid var(--frost);padding-top:10px}
-.ledger dt{color:var(--steel)}
-.ledger dd{margin:0;text-align:right;font-weight:600}
-.warn{background:var(--amber-bg);color:var(--amber);padding:10px 12px;border-radius:10px;font-size:14px;margin-top:10px}
-.stock details{margin-top:12px;font-size:14px}
-.stock summary{cursor:pointer;color:var(--steel)}
-.stock table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
-.stock td{padding:5px 4px;border-bottom:1px solid var(--frost)}
-.empty{padding:18px;color:var(--steel)}
-.tank{font-size:13px;color:var(--steel);padding:0 4px}
-
-.similar{padding:14px 16px;margin-bottom:22px;border-color:color-mix(in srgb,var(--amber) 45%,var(--frost))}
-.similar p{margin:0 0 8px}
-.similar .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 0;border-top:1px solid var(--frost)}
-.similar .row b{margin-right:auto}
-.btn{border:1.5px solid var(--frost);background:var(--surface);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:14px;font-weight:600}
-.btn:hover{border-color:var(--steel)}
-.btn.primary{border-color:var(--brand);color:var(--brand)}
-
-/* ---- dar ekranlar ---- */
-@media (max-width:1180px){
-  .cols{grid-template-columns:1fr}
-  .inv{position:static;grid-row:1}
-}
-@media (max-width:760px){
-  body{display:block}
-  aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--frost)}
-  #list{max-height:none}
-  body.viewing aside{display:none}
-  main{padding:18px 16px 40px}
-  .back{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--brand);font-weight:700;padding:6px 0;margin-bottom:10px;cursor:pointer}
-  .welcome{display:none}
-  .tl th.opt,.tl td.opt{display:none}
-  .stock .big b{font-size:46px}
-}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body>
+<link rel="stylesheet" href="/style.css">
+</head><body>
 <aside>
   <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#126c78"/><path d="M11 6h4v14h-4zM6 11h14v4H6z" fill="#fff"/></svg>Hasta Geçmişi</div>
   <div id="scan" role="status"><span></span><div class="bar"><i></i></div></div>
@@ -179,139 +27,41 @@ table.tl{width:100%;border-collapse:collapse;font-size:15px}
     </dl>
   </section>
 </main>
-<script>
-const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const AYK=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
-function day(d,short){ if(!d)return ''; const m=/^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(d); if(!m)return d;
-  const a=(short?AYK:AY)[+m[2]-1]; return m[3]?`${+m[3]} ${a} ${m[1]}`:`${a} ${m[1]}` }
-const title=s=>s?String(s).split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '):'';
-const na='<span class="na" title="Kayıtta yok">—</span>';
-const v=x=>x==null||x===''?na:esc(x);
-const KIND={freeze:'Dondurma',thaw:'Çözme',use:'Kullanım',discard:'Atma',transfer_out:'Devir'};
-const fileName=p=>String(p||'').split(/[\\/]/).pop();
+<script type="module">
+import { patientHtml, wirePatient, wireSearch } from "/render.js";
+const $ = (s) => document.querySelector(s);
+const getJSON = async (u) => (await fetch(u)).json();
 
-/* ---- tarama durumu ---- */
-let scanning=false;
-async function scanStatus(){
-  let st;try{st=await (await fetch('/api/status')).json()}catch(e){setTimeout(scanStatus,3000);return}
-  const box=$('#scan');
-  if(st.scanning){
-    box.classList.add('on');
-    box.querySelector('span').textContent=st.total?`Access dosyaları okunuyor: ${st.done} / ${st.total}. Sonuçlar eksik olabilir.`:'Access dosyaları aranıyor…';
-    box.querySelector('i').style.width=st.total?(100*st.done/st.total)+'%':'0';
-    scanning=true;setTimeout(scanStatus,1500);
-  }else{
-    box.classList.remove('on');
-    if(scanning&&$('#q').value.trim())find();
-    scanning=false;
+/* tarama durumu: program açılırken Access dosyaları arkada okunur */
+let scanning = false;
+async function scanStatus() {
+  let st; try { st = await getJSON("/api/status"); } catch { setTimeout(scanStatus, 3000); return; }
+  const box = $("#scan");
+  if (st.scanning) {
+    box.classList.add("on");
+    box.querySelector("span").textContent = st.total ? `Access dosyaları okunuyor: ${st.done} / ${st.total}. Sonuçlar eksik olabilir.` : "Access dosyaları aranıyor…";
+    box.querySelector("i").style.width = st.total ? (100 * st.done / st.total) + "%" : "0";
+    scanning = true; setTimeout(scanStatus, 1500);
+  } else {
+    box.classList.remove("on");
+    if (scanning) search.refresh();
+    scanning = false;
   }
 }
+
+async function open(key) {
+  const p = await getJSON("/api/patient?key=" + encodeURIComponent(key));
+  document.body.classList.add("viewing");
+  $("#main").innerHTML = patientHtml(p);
+  wirePatient($("#main"), {
+    onBack: () => { document.body.classList.remove("viewing"); $("#q").focus(); },
+    onDecide: async (a, b, verdict) => {
+      await fetch("/api/decision", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key_a: a, key_b: b, verdict }) });
+      open(key);
+    },
+  });
+  window.scrollTo(0, 0);
+}
+const search = wireSearch($("#q"), $("#list"), { search: (q) => getJSON("/api/search?q=" + encodeURIComponent(q)), open });
 scanStatus();
-
-/* ---- arama ---- */
-let t, results=[], cur=-1, openKey=null;
-$('#q').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(find,180)});
-$('#q').addEventListener('keydown',e=>{
-  if(!results.length)return;
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();cur=(cur+(e.key==='ArrowDown'?1:-1)+results.length)%results.length;mark(true)}
-  else if(e.key==='Enter'){e.preventDefault();open(results[Math.max(cur,0)].key)}
-});
-function mark(scroll){
-  document.querySelectorAll('.res').forEach((b,i)=>{b.setAttribute('aria-current',String(b.dataset.k===openKey||i===cur));if(i===cur&&scroll)b.scrollIntoView({block:'nearest'})});
-}
-async function find(){
-  const q=$('#q').value.trim();
-  if(!q){results=[];$('#list').innerHTML='';return}
-  results=await (await fetch('/api/search?q='+encodeURIComponent(q))).json();cur=-1;
-  $('#list').innerHTML=results.length?results.map(x=>`<button class="res" role="option" data-k="${esc(x.key)}">
-     <span class="n">${esc(x.female_name||title(x.female)||'Adı kayıtta yok')}</span>
-     <span class="p">${x.male_name||x.male?'eşi '+esc(x.male_name||title(x.male)):'eş bilgisi yok'}</span>
-     <span class="m">${x.records} kayıt${x.first?`, ${day(x.first,1)}${x.last&&x.last!==x.first?' – '+day(x.last,1):''}`:''}${x.match_dates&&x.match_dates.length?`<br>Eşleşen tarih: <mark>${x.match_dates.map(d=>esc(day(d,1))).join('</mark>, <mark>')}</mark>`:''}</span>
-   </button>`).join(''):`<div class="none">“${esc(q)}” için kayıt bulunamadı. Adın yalnızca bir kısmını ya da dosya numarasını deneyin.</div>`;
-  document.querySelectorAll('.res').forEach(b=>b.onclick=()=>open(b.dataset.k));
-  mark();
-}
-
-/* ---- hasta sayfası ---- */
-function stockHtml(d){
-  const used=d.thaw+d.use+d.discard+d.transfer_out, rem=Math.max(d.remaining,0), total=Math.max(d.frozen,rem+used);
-  let viz='';
-  if(total>0&&total<=80){
-    viz=`<div class="straws anim" aria-hidden="true">${Array.from({length:total},(_,i)=>`<i class="${i<rem?'':'used'}" style="animation-delay:${Math.min(i*18,600)}ms"></i>`).join('')}</div>
-         <div class="legend">Dolu çubuk: kalan. Boş çubuk: çözülen, kullanılan, atılan veya devredilen.</div>`;
-  }else if(total>80){
-    viz=`<div class="ratio" aria-hidden="true"><i style="width:${100*rem/total}%"></i></div><div class="legend">Dondurulanların ${Math.round(100*rem/total)}%'i kalmış.</div>`;
-  }
-  return `<div class="panel stock">
-    <div class="big"><b class="${rem?'':'zero'}">${rem}</b><span>${esc(d.type_tr)} kaldı</span></div>${viz}
-    <dl class="ledger"><dt>Dondurulan</dt><dd>${d.frozen}</dd><dt>Çözülen</dt><dd>${d.thaw}</dd><dt>Kullanılan</dt><dd>${d.use}</dd>
-      ${d.discard?`<dt>Atılan</dt><dd>${d.discard}</dd>`:''}${d.transfer_out?`<dt>Devredilen</dt><dd>${d.transfer_out}</dd>`:''}</dl>
-    ${d.verify&&!d.warnings.length?'<div class="warn">Bu sayı doğrulanmalı: kayıtlar birbiriyle tam uyuşmuyor.</div>':''}
-    ${d.warnings.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
-    <details><summary>Hangi kayıtlardan hesaplandı (${d.sources.length})</summary><table>${d.sources.map(s=>`<tr><td>${esc(day(s.date,1))}</td><td>${esc(KIND[s.kind]||s.kind)}</td><td class="num">${s.count??'?'}</td><td>${esc(fileName(s.file))}</td></tr>`).join('')}</table></details>
-  </div>`;
-}
-function detailHtml(c,tr){
-  const f=(label,val,cls='')=>val==null||val===''?'':`<div class="${cls}"><span class="lbl">${label}</span>${esc(val)}</div>`;
-  const out=[f('Uyarı / protokol',c.protocol), f('MII',c.mii), f('Döllenme',c.fertilized), f('Embriyo kalitesi',c.embryo_quality),
-    f('Transfer',[c.transfer_date&&day(c.transfer_date),tr,c.transfer_quality].filter(Boolean).join(', ')),
-    f('Notlar',c.notes,'wide'), f('Gizli notlar',c.notes_conf,'wide')].join('');
-  return (out||'<div class="wide lblmut">Bu tedavi için tablodakilerden başka bilgi kayıtlı değil.</div>')
-    +(c.conflict?'<div class="wide warn">Bu tedavinin kopyaları farklı dosyalarda farklı değerlerle geçiyor; en son dosyadaki gösteriliyor.</div>':'');
-}
-function cyclesHtml(cs){
-  if(!cs.length)return '<div class="panel empty">Bu hasta için tedavi kaydı yok.</div>';
-  let y=null, rows='';
-  cs.forEach((c,i)=>{
-    const d=c.cycle_date||c.month, yy=(d||'').slice(0,4);
-    if(yy!==y){y=yy;rows+=`<tr class="yr"><td colspan="8">${esc(yy||'Tarihsiz')}</td></tr>`}
-    const tr=[c.transfer_day,c.transfer_count!=null?c.transfer_count+' embriyo':null].filter(Boolean).join(', ');
-    const fet=/fet|donuk|frozen|çözdürme|cozdurme/i.test(c.treatment_type||'');
-    rows+=`<tr class="c" data-i="${i}"><td class="date"><button class="open" aria-expanded="false" aria-controls="d${i}">${esc(day(d,1))}</button>${c.notes_hint?'<span class="note-dot" title="Notlarında dondurma/embriyo geçiyor"></span>':''}</td>
-      <td>${c.treatment_type?`<span class="type${fet?' fet':''}">${esc(c.treatment_type)}</span>`:na}</td>
-      <td class="num">${v(c.oocytes)}</td><td class="num opt">${v(c.mii)}</td><td class="num opt">${v(c.fertilized)}</td><td class="num">${v(c.embryos)}</td>
-      <td class="opt">${tr?esc(tr):na}</td><td>${v(c.outcome)}</td></tr>
-      <tr class="d" id="d${i}" hidden><td colspan="8"><div class="detail">${detailHtml(c,tr)}
-        <div class="src">Kaynak: ${esc(fileName(c.source.file))}, ${esc(c.source.ref)}</div>
-      </div></td></tr>`;
-  });
-  return `<div class="panel tl-wrap"><table class="tl"><thead><tr><th>Tarih</th><th>Tedavi</th><th class="num">Oosit</th><th class="num opt">MII</th><th class="num opt">Döllenme</th><th class="num">Embriyo</th><th class="opt">Transfer</th><th>Sonuç</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-}
-async function open(key){
-  const p=await (await fetch('/api/patient?key='+encodeURIComponent(key))).json();
-  openKey=key; mark(); document.body.classList.add('viewing');
-  const inv=Object.values(p.inventory);
-  const months=p.cycles.map(c=>c.cycle_date||c.month).filter(Boolean).sort();
-  const nos=[...new Set(p.cycles.map(c=>c.protocol_no).filter(Boolean))];
-  const births=[...new Set(p.cycles.map(c=>c.birth_date).filter(Boolean))];
-  const facts=[`<b>${p.cycles.length} tedavi</b>`+(months.length?`, ${day(months[0])}${months.length>1?' ile '+day(months.at(-1))+' arasında':''}`:'')];
-  if(nos.length)facts.push(`dosya no ${nos.map(esc).join(', ')}`);
-  if(births.length)facts.push(`doğum tarihi ${births.map(b=>esc(day(b))).join(', ')}`);
-  const verifyLines=p.inventory_lines.filter(l=>l.startsWith('Doğrulanmalı:'));  // tür bazlı uyarılar kartın içinde
-  $('#main').innerHTML=`<button class="back" onclick="document.body.classList.remove('viewing');$('#q').focus()">‹ Sonuçlar</button>
-    <div class="who"><h1>${esc(p.female_name||'Adı kayıtta yok')}</h1>${p.male_name?`<span class="spouse">eşi ${esc(p.male_name)}</span>`:''}</div>
-    <p class="facts">${facts.join('; ')}.</p>
-    ${p.similar.length?`<div class="panel similar"><p>Aşağıdaki kayıtlar aynı kişiye ait olabilir. Aynı hastaysa birleştirin; tedaviler ve örnekler birlikte gösterilir.</p>
-      ${p.similar.map(s=>`<div class="row"><b>${esc(s.female_name||title(s.female))}, eşi ${esc(s.male_name||title(s.male))}</b>
-        <button class="btn primary" data-a="${esc(p.key)}" data-b="${esc(s.key)}" data-v="merge">Aynı hasta, birleştir</button>
-        <button class="btn" data-a="${esc(p.key)}" data-b="${esc(s.key)}" data-v="separate">Farklı kişi</button></div>`).join('')}</div>`:''}
-    <div class="cols">
-      <section><h2>Tedaviler</h2>${cyclesHtml(p.cycles)}</section>
-      <section class="inv"><h2>Dondurulmuş örnekler</h2>
-        ${inv.length?inv.map(stockHtml).join(''):'<div class="panel empty">Bu hasta için dondurma kaydı yok.</div>'}
-        ${verifyLines.map(l=>`<div class="warn">${esc(l)}</div>`).join('')}
-        <div class="tank">${esc(p.note)}</div>
-      </section>
-    </div>`;
-  document.querySelectorAll('tr.c').forEach(r=>r.onclick=()=>{
-    const b=r.querySelector('.open'), d=$('#d'+r.dataset.i), on=b.getAttribute('aria-expanded')!=='true';
-    b.setAttribute('aria-expanded',on); d.hidden=!on;
-  });
-  document.querySelectorAll('.similar .btn').forEach(b=>b.onclick=async()=>{
-    await fetch('/api/decision',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key_a:b.dataset.a,key_b:b.dataset.b,verdict:b.dataset.v})});
-    open(key);
-  });
-  window.scrollTo(0,0);
-}
 </script></body></html>

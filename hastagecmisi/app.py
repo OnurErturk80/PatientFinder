@@ -14,6 +14,7 @@ from .patient import patient_view
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
 FONTS = {"atkinson-next-latin.woff2", "atkinson-next-latin-ext.woff2"}
+ASSETS = {"/style.css": "text/css", "/render.js": "text/javascript"}
 
 
 class Login(BaseModel):
@@ -41,7 +42,7 @@ def create_app(conn=None, scan=None, auth=None, trust_local=False, status=None) 
     @app.middleware("http")
     async def require_login(request: Request, call_next):
         open_paths = ("/login", "/api/login", "/manifest.webmanifest", "/api/ping")
-        if request.url.path.startswith("/fonts/"):  # yazı tipi dosyaları: veri içermez, giriş sayfası da kullanır
+        if request.url.path.startswith("/fonts/") or request.url.path in ASSETS:  # veri içermez; giriş sayfası da kullanır
             return await call_next(request)
         local = trust_local and request.client is not None and request.client.host in LOOPBACK
         if (auth and not local and request.url.path not in open_paths
@@ -75,6 +76,14 @@ def create_app(conn=None, scan=None, auth=None, trust_local=False, status=None) 
             raise HTTPException(404)
         return FileResponse(os.path.join(WEB, "fonts", name), media_type="font/woff2",
                             headers={"Cache-Control": "max-age=31536000"})
+
+    @app.get("/style.css")
+    def style():
+        return FileResponse(os.path.join(WEB, "style.css"), media_type=ASSETS["/style.css"], headers={"Cache-Control": "no-cache"})
+
+    @app.get("/render.js")
+    def render_js():
+        return FileResponse(os.path.join(WEB, "render.js"), media_type=ASSETS["/render.js"], headers={"Cache-Control": "no-cache"})
 
     @app.get("/api/ping")
     def ping():  # başlatıcı, programın zaten açık olup olmadığını bununla anlar (veri içermez)
