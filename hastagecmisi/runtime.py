@@ -27,8 +27,8 @@ def lan_urls(port: int) -> list[str]:
     return urls
 
 
-def scan_summary(conn, folder: str, reader) -> dict:
-    res = db.scan_folder(conn, folder, reader)
+def scan_summary(conn, folder: str, reader, progress=None) -> dict:
+    res = db.scan_folder(conn, folder, reader, progress=progress)
     out = {"imported": 0, "skipped": 0, "failed": []}
     for p, st in res.items():
         if st.startswith("failed"):

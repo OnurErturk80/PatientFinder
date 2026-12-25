@@ -28,9 +28,10 @@ class Decision(BaseModel):
 LOOPBACK = ("127.0.0.1", "::1")
 
 
-def create_app(conn=None, scan=None, auth=None, trust_local=False) -> FastAPI:
+def create_app(conn=None, scan=None, auth=None, trust_local=False, status=None) -> FastAPI:
     """scan: () -> {dosya: durum} (Access klasörünü içe aktaran işlev).
-    trust_local: telefon erişimi açıkken bilgisayarın kendisinden (127.0.0.1) PIN istenmez."""
+    trust_local: telefon erişimi açıkken bilgisayarın kendisinden (127.0.0.1) PIN istenmez.
+    status: () -> {"scanning": bool, "done": int, "total": int} (arka planda süren tarama)."""
     conn = conn or dbmod.connect()
     app = FastAPI(title="Hasta Geçmişi", docs_url=None, redoc_url=None)
 
@@ -95,6 +96,10 @@ def create_app(conn=None, scan=None, auth=None, trust_local=False) -> FastAPI:
             raise HTTPException(400, "Geçersiz karar.")
         decide(conn, d.key_a, d.key_b, d.verdict)
         return {"ok": True}
+
+    @app.get("/api/status")
+    def api_status():
+        return status() if status else {"scanning": False, "done": 0, "total": 0}
 
     @app.post("/api/scan")
     def api_scan():

@@ -102,3 +102,62 @@ def test_lan_mode_still_requires_pin_from_other_devices(tmp_path):
     c = TestClient(create_app(db.connect(), auth=auth_mod.Auth(pin), trust_local=True))  # istemci: 'testclient'
     assert c.get("/api/search?q=a").status_code == 401
     assert c.get("/api/ping").json() == {"app": "hastagecmisi"}
+
+
+def test_unchanged_file_is_skipped_without_reading(tmp_path, monkeypatch):
+    f = tmp_path / "2024-03.accdb"
+    f.write_bytes(b"x" * 100)
+    conn = db.connect(str(tmp_path / "i.sqlite"))
+    assert db.import_file(conn, str(f), lambda p: ([], [])) == "imported"
+    monkeypatch.setattr(db, "_sha256", lambda p: (_ for _ in ()).throw(AssertionError("dosya okundu")))
+    assert db.import_file(conn, str(f), lambda p: ([], [])) == "skipped"
+
+
+def test_touched_but_same_content_is_skipped(tmp_path):
+    f = tmp_path / "2024-03.accdb"
+    f.write_bytes(b"x" * 100)
+    conn = db.connect(str(tmp_path / "i.sqlite"))
+    db.import_file(conn, str(f), lambda p: ([], []))
+    os.utime(f, (1, 1))
+    assert db.import_file(conn, str(f), lambda p: ([], [])) == "skipped"
+    assert conn.execute("SELECT mtime FROM source_file").fetchone()[0] == 1
+
+
+def test_server_answers_while_scanning(tmp_path):
+    import threading
+    import time
+
+    folder = tmp_path / "access"
+    folder.mkdir()
+    for i in range(3):
+        (folder / f"2024-0{i + 1}.accdb").write_bytes(bytes([i]) * 10)
+    gate = threading.Event()
+
+    def slow_reader(path):
+        gate.wait(10)
+        return [], []
+
+    s = launcher.Settings(str(tmp_path / "ayarlar.json"))
+    s.folder = str(folder)
+    port = free_port()
+    ctl = launcher.Controller(s, str(tmp_path / "index.sqlite"), slow_reader, port=port)
+    ctl.start()
+    try:
+        t = threading.Thread(target=ctl.scan)
+        t.start()
+        for _ in range(50):
+            if ctl.scan_state["total"]:
+                break
+            time.sleep(0.05)
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/status", timeout=3) as r:
+            assert json.load(r) == {"scanning": True, "done": 0, "total": 3}
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/search?q=a", timeout=3) as r:
+            assert r.status == 200  # tarama sürerken arama yanıt verir
+        gate.set()
+        t.join(10)
+        assert ctl.last_scan["imported"] == 3
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/status", timeout=3) as r:
+            assert json.load(r) == {"scanning": False, "done": 3, "total": 3}
+    finally:
+        gate.set()
+        ctl.stop()

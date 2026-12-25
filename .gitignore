@@ -9,3 +9,4 @@ schema_report.md
 *.accdb
 klasor.txt
 !tests/fixtures/**/*.accdb
+baslatma_hatasi.txt

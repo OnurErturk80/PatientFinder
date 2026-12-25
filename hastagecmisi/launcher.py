@@ -123,14 +123,25 @@ class Controller:
         self._server = None
         self._thread = None
         self.last_scan: dict | None = None
+        self.scan_state = {"scanning": False, "done": 0, "total": 0}
 
     @property
     def url(self) -> str:
         return f"http://127.0.0.1:{self.port}"
 
+    def _progress(self, done: int, total: int) -> None:
+        self.scan_state.update(done=done, total=total)
+
     def scan(self) -> dict:
+        """Ayrı bağlantıyla tarar; bu sırada sunucu aramaya yanıt vermeyi sürdürür."""
         with self._scan_lock:
-            self.last_scan = scan_summary(self.conn, self.settings.folder, self.reader)
+            self.scan_state.update(scanning=True, done=0, total=0)
+            conn = db.connect(self.db_path)
+            try:
+                self.last_scan = scan_summary(conn, self.settings.folder, self.reader, self._progress)
+            finally:
+                conn.close()
+                self.scan_state["scanning"] = False
             return self.last_scan
 
     def start(self, timeout: float = 15.0) -> None:
@@ -140,7 +151,7 @@ class Controller:
 
         lan = self.settings.lan and auth_mod.has_pin(self.pin_path)
         auth = auth_mod.Auth(self.pin_path) if lan else None
-        app = create_app(self.conn, self.scan, auth, trust_local=True)
+        app = create_app(self.conn, self.scan, auth, trust_local=True, status=lambda: dict(self.scan_state))
         cfg = uvicorn.Config(app, host="0.0.0.0" if lan else "127.0.0.1", port=self.port,
                              log_level="warning", log_config=None)
         self._server = uvicorn.Server(cfg)
@@ -398,7 +409,7 @@ class TrayApp:
         threading.Thread(target=self._rescan, daemon=True).start()
 
     def _rescan(self, announce: bool = True):
-        self._set_status("Taranıyor…")
+        self._set_status("Access dosyaları okunuyor…")
         try:
             r = self.ctl.scan()
         except Exception as e:
@@ -522,8 +533,7 @@ class TrayApp:
     def _boot(self, icon):
         icon.visible = True
         try:
-            self._rescan(announce=False)  # tarama hatası olsa da eski indeksle açılır
-            self.ctl.start()
+            self.ctl.start()  # önce sunucu: tarayıcı hemen açılır, tarama arkada sürer
         except Exception as e:
             log.exception("Açılış hatası")
             self.ui.error(f"Program başlatılamadı:\n\n{e}\n\nAyrıntı: {log_path()}")
@@ -533,6 +543,10 @@ class TrayApp:
             self.open()
         else:
             self._notify("Program hazır. Açmak için tepsideki simgeye çift tıklayın.")
+        self._rescan(announce=False)
+        r = self.ctl.last_scan
+        if r and r["imported"]:
+            self._notify(f"{r['imported']} yeni Access dosyası içeri alındı.")
 
     def run(self):
         import pystray

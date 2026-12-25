@@ -58,8 +58,10 @@ Reader = Callable[[str], tuple[Iterable[dict], Iterable[dict]]]
 def connect(path: str = ":memory:") -> sqlite3.Connection:
     if path != ":memory:":
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    conn = sqlite3.connect(path, check_same_thread=False)
+    conn = sqlite3.connect(path, check_same_thread=False, timeout=30)
     conn.row_factory = sqlite3.Row
+    if path != ":memory:":  # tarama yazarken arama okuyabilsin (ayrı bağlantılar)
+        conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     ver = conn.execute("PRAGMA user_version").fetchone()[0]
     if ver < SCHEMA_VERSION:  # indeks türetilmiş kopyadır: eski şemayı at, dosyalar yeniden okunur (kararlar korunur)
@@ -90,9 +92,13 @@ def _insert(conn, table, fields, file_id, row):
 def import_file(conn, path: str, reader: Reader) -> str:
     """'imported' | 'skipped' | 'failed:<hata türü>'. Dosya başına tek transaction."""
     st = os.stat(path)
+    row = conn.execute("SELECT id, sha256, size, mtime FROM source_file WHERE path=?", (path,)).fetchone()
+    if row and row["size"] == st.st_size and row["mtime"] == st.st_mtime:
+        return "skipped"  # boyut ve tarih aynı: dosyayı okumaya gerek yok (Drive'da indirmeyi önler)
     sha = _sha256(path)
-    row = conn.execute("SELECT id, sha256 FROM source_file WHERE path=?", (path,)).fetchone()
     if row and row["sha256"] == sha:
+        with conn:  # içerik aynı, yalnızca tarih değişmiş (ör. kopyalama): bir dahaki sefere hızlı geçilsin
+            conn.execute("UPDATE source_file SET size=?, mtime=? WHERE id=?", (st.st_size, st.st_mtime, row["id"]))
         return "skipped"
     try:
         with conn:  # hata olursa bu dosyanın tüm değişiklikleri geri alınır
@@ -111,11 +117,15 @@ def import_file(conn, path: str, reader: Reader) -> str:
         return f"failed:{type(ex).__name__}"
 
 
-def scan_folder(conn, folder: str, reader: Reader, exts=(".accdb", ".mdb")) -> dict[str, str]:
+def scan_folder(conn, folder: str, reader: Reader, exts=(".accdb", ".mdb"), progress=None) -> dict[str, str]:
+    """progress: (biten, toplam) -> None; her dosyadan sonra çağrılır."""
+    paths = [os.path.join(root, f) for root, _, files in os.walk(folder) for f in sorted(files)
+             if f.lower().endswith(exts) and not f.startswith("~")]
     result = {}
-    for root, _, files in os.walk(folder):
-        for f in sorted(files):
-            if f.lower().endswith(exts) and not f.startswith("~"):
-                p = os.path.join(root, f)
-                result[p] = import_file(conn, p, reader)
+    if progress:
+        progress(0, len(paths))
+    for i, p in enumerate(paths, 1):
+        result[p] = import_file(conn, p, reader)
+        if progress:
+            progress(i, len(paths))
     return result

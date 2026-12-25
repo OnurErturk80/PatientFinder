@@ -15,12 +15,31 @@ input{width:100%;padding:14px;font-size:18px;border:1px solid var(--line);border
 details{border-top:1px solid var(--line);padding:8px 0}summary{cursor:pointer;min-height:32px}
 h2{font-size:17px;margin:20px 0 4px}button.sm{padding:8px 12px;margin:4px 4px 0 0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{white-space:pre-wrap;padding:6px;border-bottom:1px solid var(--line);text-align:left}
+#scan{display:none}#scan.on{display:block}
+#scan .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}#scan .bar i{display:block;height:100%;background:var(--warn);width:0;transition:width .4s}
 </style></head><body><main>
+<div id="scan" class="warn"><span></span><div class="bar"><i></i></div></div>
 <input id="q" placeholder="Ad, dosya no veya tarih (03.2024, 15.03.2024, 2023, mart 2024)" autofocus autocomplete="off">
 <div id="list"></div><div id="view"></div>
 </main>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let scanning=false;
+async function scanStatus(){
+  let st;try{st=await (await fetch('/api/status')).json()}catch(e){setTimeout(scanStatus,3000);return}
+  const box=$('#scan');
+  if(st.scanning){
+    box.classList.add('on');
+    box.querySelector('span').textContent=st.total?`Access dosyaları okunuyor: ${st.done} / ${st.total}. Bu sırada sonuçlar eksik olabilir.`:'Access dosyaları aranıyor…';
+    box.querySelector('i').style.width=st.total?(100*st.done/st.total)+'%':'0';
+    scanning=true;setTimeout(scanStatus,1500);
+  }else{
+    box.classList.remove('on');
+    if(scanning&&$('#q').value.trim())find();  // tarama bitti: aramayı tam veriyle yenile
+    scanning=false;
+  }
+}
+scanStatus();
 let t;$('#q').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(find,200)});
 async function find(){
   const q=$('#q').value.trim();$('#view').innerHTML='';
