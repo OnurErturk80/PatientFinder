@@ -73,7 +73,7 @@ with sync_playwright() as p:
     cover = page.inner_text("#cover")
     assert "2023 (1 ay)" in cover and "2024 (1 ay)" in cover, cover
     # başka klasördeki aynı adlı dosya (iPhone klasör adını vermez) öncekinin üstüne yazılmamalı
-    other = os.path.join(tempfile.mkdtemp(), "MART.accdb")
+    other = os.path.join(tempfile.mkdtemp(), "OCAK.accdb")
     shutil.copy(ocak, other)
     page.set_input_files("#pick", [other])
     page.wait_for_function("document.querySelector('#syncinfo').textContent.startsWith('3 dosya')")
@@ -103,6 +103,16 @@ with sync_playwright() as p:
     page.fill("#q", "sahin")
     page.wait_for_selector(".res")
     assert downloads == [] and not ext, (downloads, ext)  # dosya yolu hiçbir dış adrese gitmez
+    # tek dosya kaldırma: "Yüklü dosyalar" ekranı; aynı ay iki kez yüklüyse uyarır
+    page.click("#manage")
+    page.wait_for_selector("ul.files")
+    assert page.locator("ul.files li").count() == 3
+    assert page.locator(".dup").count() == 2, page.inner_text("#main")  # OCAK ve kopyası aynı ay
+    page.once("dialog", lambda d: d.accept())
+    page.locator("ul.files li", has=page.locator(".dup")).first.locator("button").click()
+    page.wait_for_function("document.querySelectorAll('ul.files li').length === 2")
+    assert page.locator(".dup").count() == 0
+    assert page.inner_text("#syncinfo").startswith("2 dosya")
     page.once("dialog", lambda d: d.accept())
     page.click("#wipe")
     page.wait_for_selector("#setup")
@@ -125,6 +135,7 @@ with sync_playwright() as p:
     page.click("#dosync")  # değişmeyen dosyalar yeniden indirilmez
     page.wait_for_function("document.querySelector('#dosync').disabled === false")
     assert downloads == [], downloads
+    page.click("#manage")
     page.once("dialog", lambda d: d.accept())
     page.click("#wipe")
     page.wait_for_selector("#setup")

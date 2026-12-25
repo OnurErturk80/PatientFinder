@@ -19,7 +19,7 @@
     <div class="actions">
       <button class="btn primary" id="addfiles">Dosya ekle</button>
       <button class="btn hide" id="dosync">Drive ile eşitle</button>
-      <button class="btn" id="wipe">Verileri sil</button>
+      <button class="btn" id="manage">Yüklü dosyalar</button>
     </div>
   </div>
   <div class="search">
@@ -96,13 +96,13 @@ async function reload() {
   render();
 }
 // Hangi yılın kaç ayı yüklü: her dosyanın ayı, içindeki kayıtların en sık ayıdır. Atlanan klasör böyle fark edilir.
+function fileMonth(f) {
+  const c = {}; for (const r of f.cycles) if (r.month) c[r.month] = (c[r.month] || 0) + 1;
+  return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+}
 function coverage(files) {
   const years = {};
-  for (const f of files) {
-    const c = {}; for (const r of f.cycles) if (r.month) c[r.month] = (c[r.month] || 0) + 1;
-    const m = Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0];
-    if (m) (years[m.slice(0, 4)] ||= new Set()).add(m);
-  }
+  for (const f of files) { const m = fileMonth(f); if (m) (years[m.slice(0, 4)] ||= new Set()).add(m); }
   const ys = Object.keys(years).sort();
   if (!ys.length) return "";
   return "Yüklü aylar: " + ys.map((y) => `${y} (${years[y].size === 12 ? "12 ayın tümü" : years[y].size + " ay"})`).join(", ") + ".";
@@ -222,14 +222,49 @@ function saveDrive() {
 }
 $("#dosync").onclick = sync;
 
-// ---- verileri sil ----
-$("#wipe").onclick = async () => {
+// ---- yüklü dosyalar: tek tek kaldırma ----
+const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+const escH = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function showFiles() {
+  document.body.classList.add("viewing");
+  const rows = files.map((f) => ({ f, m: fileMonth(f) })).sort((a, b) => (b.m || "").localeCompare(a.m || "") || a.f.path.localeCompare(b.f.path, "tr"));
+  const perMonth = {}; for (const r of rows) if (r.m) perMonth[r.m] = (perMonth[r.m] || 0) + 1;
+  let y = null, html = "";
+  for (const { f, m } of rows) {
+    const yy = m ? m.slice(0, 4) : "Tarihi bulunamayan";
+    if (yy !== y) { if (y !== null) html += "</ul>"; y = yy; html += `<h3>${escH(yy)}</h3><ul class="files">`; }
+    html += `<li><div><b>${escH(f.path.split("/").pop())}</b>
+        <span>${m ? AYLAR[+m.slice(5, 7) - 1] + " " + m.slice(0, 4) : "ay bilinmiyor"}, ${f.cycles.length} tedavi kaydı${f.id.startsWith("f:") ? "" : ", Drive'dan eşitlendi"}</span>
+        ${m && perMonth[m] > 1 ? '<span class="dup">Bu ay için birden çok dosya yüklü; biri yanlış ya da eski olabilir.</span>' : ""}</div>
+      <button class="btn" data-id="${escH(f.id)}">Kaldır</button></li>`;
+  }
+  if (y !== null) html += "</ul>";
+  $("#main").innerHTML = `<button class="back" data-act="back">‹ Geri</button>
+    <div class="who"><h1>Yüklü dosyalar</h1></div>
+    <p class="facts">${files.length} dosya bu telefonda. Bir dosyayı kaldırınca yalnızca bu telefondan silinir; Drive'daki asıl dosyaya dokunulmaz, isterseniz yeniden ekleyebilirsiniz.</p>
+    ${html || '<p class="facts">Henüz dosya yok.</p>'}
+    <div class="danger"><p>Bütün kayıtları ve ayarları bu telefondan kaldırmak için:</p><button class="btn bad" id="wipe">Tümünü sil</button></div>`;
+  $("#main [data-act=back]").onclick = () => { document.body.classList.remove("viewing"); showStart(index.cycles.length > 0); };
+  $("#main").querySelectorAll("[data-id]").forEach((b) => (b.onclick = async () => {
+    const f = files.find((x) => x.id === b.dataset.id);
+    if (!f || !confirm(`${f.path.split("/").pop()} bu telefondan kaldırılsın mı?` +
+      (f.id.startsWith("f:") ? "" : " Drive ile eşitlediğinizde yeniden iner; kalıcı olarak çıkarmak için Drive klasöründen kaldırın."))) return;
+    await delFile(f.id); await reload();
+    if (files.length) showFiles(); else { document.body.classList.remove("viewing"); render(); }
+  }));
+  $("#wipe").onclick = wipeAll;
+  window.scrollTo(0, 0);
+}
+$("#manage").onclick = showFiles;
+
+// ---- tümünü sil ----
+async function wipeAll() {
   if (!confirm("Bu telefondaki tüm hasta kayıtları ve ayarlar silinecek. Drive'daki dosyalara dokunulmaz. Silinsin mi?")) return;
   await clearFiles(); for (const k of ["hg_cid", "hg_folder", "hg_last_sync", "hg_decisions"]) ls.del(k);
   try { if (token && window.google) google.accounts.oauth2.revoke(token); } catch {}
   token = null; index = new Index([], []); $("#q").value = ""; $("#list").innerHTML = ""; $("#errs").classList.add("hide");
   document.body.classList.remove("viewing"); await reload();
-};
+}
 
 // ---- arama ve hasta sayfası ----
 function open(key) {
