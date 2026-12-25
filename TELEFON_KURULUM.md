@@ -36,4 +36,4 @@ Eşitlendikten sonra arama internetsiz de çalışır (sayfa açılışı için 
 - Google "test" modundaki uygulamalarda giriş her eşitlemede yeniden onay isteyebilir; bu beklenen davranıştır.
 - Python sürümündeki tüm mantık JavaScript'e taşındı; ikisi aynı örnek dosyalarda aynı sonucu verir. Gerçek 108 dosyanızda
   ilk deneme sizindir; okunamayan dosyalar ekranda ve "Okunamadı:" satırında listelenir.
-- Bu yol bilgisayardaki programdan (`baslat.bat`) bağımsızdır. İkisi birlikte de kullanılabilir.
+- Bu yol bilgisayardaki programdan (masaüstündeki "Hasta Geçmişi" simgesi) bağımsızdır. İkisi birlikte de kullanılabilir.

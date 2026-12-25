@@ -1,0 +1,104 @@
+import json
+import os
+import socket
+import urllib.request
+
+from fastapi.testclient import TestClient
+
+from hastagecmisi import auth as auth_mod
+from hastagecmisi import db, launcher
+from hastagecmisi.app import create_app
+from hastagecmisi.synthetic import json_reader
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def test_settings_roundtrip_and_migration(tmp_path):
+    path = str(tmp_path / "veri" / "ayarlar.json")
+    old = tmp_path / "klasor.txt"
+    access = tmp_path / "Access Dosyaları"
+    access.mkdir()
+    old.write_text(f'"{access}"\n', encoding="utf-8")
+    s = launcher.Settings(path)
+    assert s.folder is None and s.lan is False
+    s.migrate_from(str(old))
+    assert s.folder == str(access)
+    s.lan = True
+    s.save()
+    again = launcher.Settings(path)
+    assert again.folder == str(access) and again.lan is True
+    other = tmp_path / "başka"
+    other.mkdir()
+    old.write_text(str(other), encoding="utf-8")
+    again.migrate_from(str(old))  # kayıtlı klasör varsa eski dosya ezmez
+    assert again.folder == str(access)
+
+
+def test_settings_tolerates_broken_file(tmp_path):
+    p = tmp_path / "ayarlar.json"
+    p.write_text("{bozuk", encoding="utf-8")
+    assert launcher.Settings(str(p)).folder is None
+
+
+def test_single_instance(tmp_path):
+    a = launcher.SingleInstance(str(tmp_path / "k"))
+    b = launcher.SingleInstance(str(tmp_path / "k"))
+    assert a.acquire()
+    assert not b.acquire()
+    a.release()
+    assert b.acquire()
+    b.release()
+
+
+def test_shortcut_script_quotes_paths():
+    ps = launcher.shortcut_script("Desktop", "Hasta Geçmişi", r"C:\Python\pythonw.exe",
+                                  r'"C:\Users\O\'Neil\Masaüstü\HastaGecmisi.pyw"', r"C:\Users\O'Neil", r"C:\x.ico")
+    assert "GetFolderPath('Desktop')" in ps
+    assert r"'C:\Users\O''Neil'" in ps  # tek tırnak PowerShell'de ikilenir
+    assert "'Hasta Geçmişi.lnk'" in ps
+
+
+def test_icon(tmp_path):
+    from PIL import Image
+
+    p = launcher.write_ico(str(tmp_path / "a" / "i.ico"))
+    assert Image.open(p).size[0] >= 16
+
+
+def test_controller_start_stop_and_phone_mode(tmp_path):
+    folder = tmp_path / "access"
+    folder.mkdir()
+    s = launcher.Settings(str(tmp_path / "ayarlar.json"))
+    s.folder = str(folder)
+    port = free_port()
+    ctl = launcher.Controller(s, str(tmp_path / "index.sqlite"), json_reader, port=port)
+    assert ctl.scan() == {"imported": 0, "skipped": 0, "failed": []}
+    assert not launcher.running_here(port)
+    ctl.start()
+    try:
+        assert launcher.running_here(port) and not ctl.lan_active
+        auth_mod.set_pin(ctl.pin_path, "123456")
+        s.lan = True
+        ctl.restart()
+        assert ctl.lan_active
+        # bilgisayarın kendisi PIN'siz kullanır
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/search?q=a", timeout=3) as r:
+            assert r.status == 200 and isinstance(json.load(r), (list, dict))
+        s.lan = False
+        ctl.restart()
+        assert not ctl.lan_active
+    finally:
+        ctl.stop()
+    assert not launcher.running_here(port, timeout=0.3)
+
+
+def test_lan_mode_still_requires_pin_from_other_devices(tmp_path):
+    pin = str(tmp_path / "pin.json")
+    auth_mod.set_pin(pin, "123456")
+    c = TestClient(create_app(db.connect(), auth=auth_mod.Auth(pin), trust_local=True))  # istemci: 'testclient'
+    assert c.get("/api/search?q=a").status_code == 401
+    assert c.get("/api/ping").json() == {"app": "hastagecmisi"}

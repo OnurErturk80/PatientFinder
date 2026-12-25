@@ -25,8 +25,12 @@ class Decision(BaseModel):
     verdict: str | None  # 'merge' | 'separate' | null (geri al)
 
 
-def create_app(conn=None, scan=None, auth=None) -> FastAPI:
-    """scan: () -> {dosya: durum} (Access klasörünü içe aktaran işlev)."""
+LOOPBACK = ("127.0.0.1", "::1")
+
+
+def create_app(conn=None, scan=None, auth=None, trust_local=False) -> FastAPI:
+    """scan: () -> {dosya: durum} (Access klasörünü içe aktaran işlev).
+    trust_local: telefon erişimi açıkken bilgisayarın kendisinden (127.0.0.1) PIN istenmez."""
     conn = conn or dbmod.connect()
     app = FastAPI(title="Hasta Geçmişi", docs_url=None, redoc_url=None)
 
@@ -34,8 +38,10 @@ def create_app(conn=None, scan=None, auth=None) -> FastAPI:
 
     @app.middleware("http")
     async def require_login(request: Request, call_next):
-        open_paths = ("/login", "/api/login", "/manifest.webmanifest")
-        if auth and request.url.path not in open_paths and not auth.valid(request.cookies.get(COOKIE)):
+        open_paths = ("/login", "/api/login", "/manifest.webmanifest", "/api/ping")
+        local = trust_local and request.client is not None and request.client.host in LOOPBACK
+        if (auth and not local and request.url.path not in open_paths
+                and not auth.valid(request.cookies.get(COOKIE))):
             if request.url.path.startswith("/api/"):
                 return JSONResponse({"detail": "Giriş gerekli."}, status_code=401)
             return RedirectResponse("/login")
@@ -58,6 +64,10 @@ def create_app(conn=None, scan=None, auth=None) -> FastAPI:
         r = JSONResponse({"ok": True})
         r.set_cookie(COOKIE, tok, httponly=True, samesite="strict", max_age=None)
         return r
+
+    @app.get("/api/ping")
+    def ping():  # başlatıcı, programın zaten açık olup olmadığını bununla anlar (veri içermez)
+        return {"app": "hastagecmisi"}
 
     @app.get("/manifest.webmanifest")
     def manifest():

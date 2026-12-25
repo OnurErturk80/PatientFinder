@@ -1,7 +1,6 @@
 """Yerel sunucuyu başlatır: python -m hastagecmisi KLASÖR [--port 8765] [--db yol] [--backend auto]"""
 import argparse
 import getpass
-import socket
 import os
 import sys
 import webbrowser
@@ -12,22 +11,7 @@ from . import auth as auth_mod
 from . import db
 from .access_mapping import make_reader
 from .app import create_app
-
-
-def default_db() -> str:
-    base = os.environ.get("PROGRAMDATA") or os.path.expanduser("~/.hastagecmisi")
-    return os.path.join(base, "HastaGecmisi", "index.sqlite") if os.environ.get("PROGRAMDATA") else os.path.join(base, "index.sqlite")
-
-
-def lan_urls(port: int) -> list[str]:
-    urls = [f"http://{socket.gethostname()}:{port}"]
-    try:  # UDP 'bağlantı' paket göndermez; yalnızca yerel IP'yi öğrenir
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("10.255.255.255", 1))
-            urls.append(f"http://{s.getsockname()[0]}:{port}")
-    except OSError:
-        pass
-    return urls
+from .runtime import default_db, lan_urls, scan_summary
 
 
 def show_qr(text: str) -> None:
@@ -54,14 +38,7 @@ def main(argv=None) -> int:
     reader = make_reader(a.backend)
 
     def scan():
-        res = db.scan_folder(conn, a.folder, reader)
-        out = {"imported": 0, "skipped": 0, "failed": []}
-        for p, st in res.items():
-            if st.startswith("failed"):
-                out["failed"].append(f"{os.path.relpath(p, a.folder)}: {st}")
-            else:
-                out[st] += 1
-        return out
+        return scan_summary(conn, a.folder, reader)
 
     print("Access dosyaları taranıyor (salt okunur)...")
     r = scan()

@@ -1,0 +1,7 @@
+# Bilgisayardaki program (KURULUM.bat bunları bir kez kurar)
+-r m0_schema/requirements.txt
+fastapi
+uvicorn
+pystray
+pillow
+qrcode
