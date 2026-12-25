@@ -28,6 +28,12 @@
 
 Telefon erişimi açıkken bilgisayarın kendisinden PIN istenmez. PIN yalnızca başka cihazlardan istenir.
 
+## Klasörde değişiklik olursa
+Bir şey yapmanız gerekmez. Program her açılışta klasörü tarar; menüdeki **Yeni dosyaları tara** ile hemen de taratabilirsiniz.
+- **Yeni dosya:** içeri alınır.
+- **Değişen dosya** (ör. ay içinde kayıt eklendi): yeniden okunur, eski hali yerine geçer.
+- **Silinen dosya:** kayıtları programdan da çıkarılır. Drive bağlı değilken klasöre ulaşılamazsa hiçbir kayıt silinmez.
+
 ## Sorun olursa
 - **"Python bulunamadı"**: Python'u "Add python.exe to PATH" kutusu işaretli olarak yeniden kurun, sonra `KURULUM.bat`'ı tekrar çalıştırın.
 - **Program açılmıyor ya da hata veriyor**: Hata kaydı `C:\ProgramData\HastaGecmisi\baslatici.log` dosyasındadır.

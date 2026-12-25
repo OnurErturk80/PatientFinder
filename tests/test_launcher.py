@@ -76,7 +76,7 @@ def test_controller_start_stop_and_phone_mode(tmp_path):
     s.folder = str(folder)
     port = free_port()
     ctl = launcher.Controller(s, str(tmp_path / "index.sqlite"), json_reader, port=port)
-    assert ctl.scan() == {"imported": 0, "skipped": 0, "failed": []}
+    assert ctl.scan() == {"imported": 0, "skipped": 0, "removed": 0, "failed": []}
     assert not launcher.running_here(port)
     ctl.start()
     try:
@@ -161,3 +161,20 @@ def test_server_answers_while_scanning(tmp_path):
     finally:
         gate.set()
         ctl.stop()
+
+
+def test_deleted_file_is_removed_but_offline_folder_is_left(tmp_path):
+    import shutil
+    from hastagecmisi.synthetic import make_dataset
+    folder = tmp_path / "kayitlar"
+    paths = make_dataset(str(folder), months=3)
+    conn = db.connect(":memory:")
+    scan = lambda: db.scan_folder(conn, str(folder), json_reader, exts=(".json",))
+    assert list(scan().values()).count("imported") == 3
+    n = lambda: conn.execute("SELECT COUNT(*) FROM source_file").fetchone()[0]
+    os.remove(paths[0])
+    assert scan()[paths[0]] == "removed" and n() == 2
+    assert conn.execute("SELECT COUNT(*) FROM cycle WHERE file_id NOT IN (SELECT id FROM source_file)").fetchone()[0] == 0
+    # Drive bağlı değil: klasör yok -> kayıtlara dokunulmaz
+    shutil.rmtree(folder)
+    assert "removed" not in scan().values() and n() == 2

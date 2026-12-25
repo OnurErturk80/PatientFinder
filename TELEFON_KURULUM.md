@@ -24,7 +24,9 @@ Google Cloud'da hiçbir ayar gerekmez. iPhone'daki **Dosyalar** uygulamasında G
 3. Sağ üstte **Seç** → alttan **Tümünü Seç** → **Aç**. Dosyalar yıl klasörlerine ayrılmışsa her klasör için tekrarlayın.
    İlk seferde tüm dosyalar (~180 MB) iner: **Wi-Fi'de yapın**. iPhone tek seferde yalnızca bir klasörün içinden
    seçtirir; sayfadaki "Yüklü aylar" satırı hangi yılların eksik kaldığını gösterir.
-4. Her ay yeni dosya geldiğinde **Dosya ekle** ile yalnızca onu seçin. Aynı dosya yeniden seçilirse tekrar okunmaz.
+4. Telefon Drive'ı kendiliğinden izlemez. Her ay yeni dosya geldiğinde **Dosya ekle** ile yalnızca onu seçin.
+   Değişen bir dosyayı yeniden seçerseniz eski hali yerine geçer; aynı dosya yeniden seçilirse tekrar okunmaz.
+   Drive'dan silinen dosyayı **Yüklü dosyalar** ekranından **Kaldır** ile siz çıkarırsınız.
 
 ## 4. İleri düzey: Drive'a doğrudan bağlanma (isteğe bağlı)
 Her ay dosya seçmek yerine tek dokunuşla eşitlemek için. Bir kez Google Cloud'da izin tanımlamak gerekir.

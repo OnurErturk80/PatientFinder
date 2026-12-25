@@ -73,7 +73,14 @@ with sync_playwright() as p:
     cover = page.inner_text("#cover")
     assert "2023 (1 ay)" in cover and "2024 (1 ay)" in cover, cover
     # başka klasördeki aynı adlı dosya (iPhone klasör adını vermez) öncekinin üstüne yazılmamalı
-    other = os.path.join(tempfile.mkdtemp(), "OCAK.accdb")
+    # Drive'da güncellenmiş dosya (aynı ad, aynı ay, yeni tarih): eskisinin yerini alır
+    newer = os.path.join(tempfile.mkdtemp(), "OCAK.accdb")
+    shutil.copy(ocak, newer); os.utime(newer, (2e9, 2e9))
+    page.set_input_files("#pick", [newer])
+    page.wait_for_function("document.querySelector('#syncinfo').textContent.includes('güncellendi')")
+    assert page.inner_text("#syncinfo").startswith("2 dosya"), page.inner_text("#syncinfo")
+    # aynı ay için başka adlı dosya: ikisi de kalır, "Yüklü dosyalar" uyarır
+    other = os.path.join(tempfile.mkdtemp(), "OCAK yedek.accdb")
     shutil.copy(ocak, other)
     page.set_input_files("#pick", [other])
     page.wait_for_function("document.querySelector('#syncinfo').textContent.startsWith('3 dosya')")

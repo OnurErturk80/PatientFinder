@@ -421,7 +421,8 @@ class TrayApp:
         if r["failed"]:
             self.ui.error("Bazı dosyalar okunamadı:\n\n" + "\n".join(r["failed"][:15]))
         elif announce:
-            self._notify(f"Tarama bitti: {r['imported']} yeni, {r['skipped']} değişmemiş dosya.")
+            self._notify(f"Tarama bitti: {r['imported']} yeni, {r['skipped']} değişmemiş dosya"
+                         + (f", {r['removed']} silinen dosya çıkarıldı." if r.get("removed") else "."))
 
     def toggle_phone(self, *_):
         threading.Thread(target=self._toggle_phone, daemon=True).start()

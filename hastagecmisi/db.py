@@ -128,4 +128,13 @@ def scan_folder(conn, folder: str, reader: Reader, exts=(".accdb", ".mdb"), prog
         result[p] = import_file(conn, p, reader)
         if progress:
             progress(i, len(paths))
+    # Klasörden silinen dosyaların kayıtları da çıkarılır. Klasöre ulaşılamıyorsa (Drive bağlı değil) ya da
+    # klasörde hiç dosya görünmüyorsa dokunulmaz: geçici bir kesinti bütün kayıtları silmesin.
+    if paths and os.path.isdir(folder):
+        root = os.path.join(os.path.abspath(folder), "")
+        for row in conn.execute("SELECT id, path FROM source_file").fetchall():
+            if os.path.abspath(row["path"]).startswith(root) and not os.path.exists(row["path"]):
+                with conn:
+                    conn.execute("DELETE FROM source_file WHERE id=?", (row["id"],))
+                result[row["path"]] = "removed"
     return result

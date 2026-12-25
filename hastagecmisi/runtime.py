@@ -29,7 +29,7 @@ def lan_urls(port: int) -> list[str]:
 
 def scan_summary(conn, folder: str, reader, progress=None) -> dict:
     res = db.scan_folder(conn, folder, reader, progress=progress)
-    out = {"imported": 0, "skipped": 0, "failed": []}
+    out = {"imported": 0, "skipped": 0, "removed": 0, "failed": []}
     for p, st in res.items():
         if st.startswith("failed"):
             out["failed"].append(f"{os.path.relpath(p, folder)}: {st}")
