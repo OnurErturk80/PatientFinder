@@ -4,6 +4,7 @@ import functools
 import http.server
 import json
 import os
+import shutil
 import sys
 import tempfile
 import threading
@@ -69,6 +70,13 @@ with sync_playwright() as p:
     info = page.inner_text("#syncinfo")
     assert "2 dosya" in info and "1 dosya eklendi" in info and "1 dosya zaten" in info and "1 dosya Access" in info, info
     assert not errors, errors
+    cover = page.inner_text("#cover")
+    assert "2023 (1 ay)" in cover and "2024 (1 ay)" in cover, cover
+    # başka klasördeki aynı adlı dosya (iPhone klasör adını vermez) öncekinin üstüne yazılmamalı
+    other = os.path.join(tempfile.mkdtemp(), "MART.accdb")
+    shutil.copy(ocak, other)
+    page.set_input_files("#pick", [other])
+    page.wait_for_function("document.querySelector('#syncinfo').textContent.startsWith('3 dosya')")
     page.fill("#q", "yilmaz")
     page.wait_for_selector(".res")
     assert page.locator(".res").count() == 1

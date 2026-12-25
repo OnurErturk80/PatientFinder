@@ -22,7 +22,8 @@ Google Cloud'da hiçbir ayar gerekmez. iPhone'daki **Dosyalar** uygulamasında G
    (iPhone, Safari ile ana ekran uygulamasının verilerini ayrı tutar; Safari'de bir hafta kullanılmayan veriyi silebilir).
 2. **Dosyaları seç** → açılan pencerede **Göz At** → **Google Drive** → Access klasörü.
 3. Sağ üstte **Seç** → alttan **Tümünü Seç** → **Aç**. Dosyalar yıl klasörlerine ayrılmışsa her klasör için tekrarlayın.
-   İlk seferde tüm dosyalar (~180 MB) iner: **Wi-Fi'de yapın**.
+   İlk seferde tüm dosyalar (~180 MB) iner: **Wi-Fi'de yapın**. iPhone tek seferde yalnızca bir klasörün içinden
+   seçtirir; sayfadaki "Yüklü aylar" satırı hangi yılların eksik kaldığını gösterir.
 4. Her ay yeni dosya geldiğinde **Dosya ekle** ile yalnızca onu seçin. Aynı dosya yeniden seçilirse tekrar okunmaz.
 
 ## 4. İleri düzey: Drive'a doğrudan bağlanma (isteğe bağlı)
